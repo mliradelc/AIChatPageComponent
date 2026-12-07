@@ -46,6 +46,7 @@ return array(
     'ai\\AIChatPageComponentCustom' => $baseDir . '/classes/ai/class.AIChatPageComponentCustom.php',
     'ai\\AIChatPageComponentRAGOpenAI' => $baseDir . '/classes/ai/class.AIChatPageComponentRAGOpenAI.php',
     'ai\\AIChatPageComponentRAGService' => $baseDir . '/classes/ai/class.AIChatPageComponentRAGService.php',
+    'ai\\AIChatPageComponentRAGAzure' => $baseDir . '/classes/ai/class.AIChatPageComponentRAGAzure.php',
     'ai\\AIChatPageComponentRAG' => $baseDir . '/classes/ai/class.AIChatPageComponentRAG.php',
     'ai\\AIChatPageComponentRAGBindingLostException' => $baseDir . '/classes/ai/class.AIChatPageComponentRAGBindingLostException.php',
     'ai\\AIChatPageComponentRAGStatus' => $baseDir . '/classes/ai/class.AIChatPageComponentRAGStatus.php',

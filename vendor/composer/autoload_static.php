@@ -61,6 +61,7 @@ class ComposerStaticInit52975239271cd8444140239aa621a8e3
         'ai\\AIChatPageComponentCustom' => __DIR__ . '/../..' . '/classes/ai/class.AIChatPageComponentCustom.php',
         'ai\\AIChatPageComponentRAGOpenAI' => __DIR__ . '/../..' . '/classes/ai/class.AIChatPageComponentRAGOpenAI.php',
         'ai\\AIChatPageComponentRAGService' => __DIR__ . '/../..' . '/classes/ai/class.AIChatPageComponentRAGService.php',
+        'ai\\AIChatPageComponentRAGAzure' => __DIR__ . '/../..' . '/classes/ai/class.AIChatPageComponentRAGAzure.php',
         'ai\\AIChatPageComponentRAG' => __DIR__ . '/../..' . '/classes/ai/class.AIChatPageComponentRAG.php',
         'ai\\AIChatPageComponentRAGBindingLostException' => __DIR__ . '/../..' . '/classes/ai/class.AIChatPageComponentRAGBindingLostException.php',
         'ai\\AIChatPageComponentRAGStatus' => __DIR__ . '/../..' . '/classes/ai/class.AIChatPageComponentRAGStatus.php',

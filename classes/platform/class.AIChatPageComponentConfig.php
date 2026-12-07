@@ -90,7 +90,10 @@ class AIChatPageComponentConfig
             'rag_generic_name' => '',
             'rag_generic_base_url' => '',
             'rag_generic_api_key' => '',
-            'rag_generic_vector_store_id' => ''
+            'rag_generic_vector_store_id' => '',
+            'rag_azure_endpoint' => '',
+            'rag_azure_index' => '',
+            'rag_azure_api_key' => ''
         ];
 
         try {

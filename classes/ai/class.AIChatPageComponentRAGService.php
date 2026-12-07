@@ -29,12 +29,15 @@ class AIChatPageComponentRAGService
 {
     public const PROVIDER_OSKI = 'oski';
     public const PROVIDER_THIRD_PARTY = 'third_party';
+    public const PROVIDER_AZURE = 'azure_search';
 
     public static function getProvider(): string
     {
-        return AIChatPageComponentConfig::get('rag_provider') === self::PROVIDER_THIRD_PARTY
-            ? self::PROVIDER_THIRD_PARTY
-            : self::PROVIDER_OSKI;
+        $provider = AIChatPageComponentConfig::get('rag_provider');
+        if ($provider === self::PROVIDER_THIRD_PARTY || $provider === self::PROVIDER_AZURE) {
+            return $provider;
+        }
+        return self::PROVIDER_OSKI;
     }
 
     public static function isThirdPartyActive(): bool
@@ -42,8 +45,17 @@ class AIChatPageComponentRAGService
         return self::getProvider() === self::PROVIDER_THIRD_PARTY;
     }
 
+    public static function isAzureActive(): bool
+    {
+        return self::getProvider() === self::PROVIDER_AZURE;
+    }
+
     public static function isAvailable(): bool
     {
+        if (self::isAzureActive()) {
+            return (AIChatPageComponentConfig::get('rag_service_enabled') ?? '0') === '1'
+                && AIChatPageComponentRAGAzure::isConfigured();
+        }
         if (self::isThirdPartyActive()) {
             return (AIChatPageComponentConfig::get('rag_service_enabled') ?? '0') === '1'
                 && AIChatPageComponentRAGOpenAI::isConfigured();
@@ -62,6 +74,9 @@ class AIChatPageComponentRAGService
             AIChatPageComponentRAG::getClientKey(),
             AIChatPageComponentRAGOpenAI::getBaseUrl(),
             AIChatPageComponentRAGOpenAI::getApiKey(),
+            AIChatPageComponentRAGAzure::getEndpoint(),
+            AIChatPageComponentRAGAzure::getIndexName(),
+            AIChatPageComponentRAGAzure::getApiKey(),
         ]));
     }
 
@@ -111,6 +126,7 @@ class AIChatPageComponentRAGService
             [
                 self::PROVIDER_OSKI => $plugin->txt('config_rag_provider_oski'),
                 self::PROVIDER_THIRD_PARTY => $plugin->txt('config_rag_provider_third_party'),
+                self::PROVIDER_AZURE => 'Azure AI Search',
             ],
             $plugin->txt('config_rag_provider_info')
         )->withValue(self::getProvider());
@@ -135,6 +151,21 @@ class AIChatPageComponentRAGService
             $plugin->txt('config_rag_generic_vector_store_id_info')
         )->withValue(AIChatPageComponentRAGOpenAI::getVectorStoreId());
 
+        $azure_endpoint = $ui_factory->input()->field()->text(
+            'Azure AI Search endpoint',
+            'e.g. https://<name>.search.windows.net'
+        )->withValue(AIChatPageComponentRAGAzure::getEndpoint());
+
+        $azure_index = $ui_factory->input()->field()->text(
+            'Azure AI Search index name',
+            'The index that the Azure indexer fills from blob storage'
+        )->withValue(AIChatPageComponentRAGAzure::getIndexName());
+
+        $azure_key = $ui_factory->input()->field()->password(
+            'Azure AI Search API key',
+            'Query or admin key of the search service'
+        )->withValue(AIChatPageComponentRAGAzure::getApiKey());
+
         return array_merge(
             ['rag_provider' => $provider],
             AIChatPageComponentRAG::getConfigurationFormInputs(),
@@ -143,6 +174,9 @@ class AIChatPageComponentRAGService
                 'rag_generic_base_url' => $base_url,
                 'rag_generic_api_key' => $api_key,
                 'rag_generic_vector_store_id' => $store_id,
+                'rag_azure_endpoint' => $azure_endpoint,
+                'rag_azure_index' => $azure_index,
+                'rag_azure_api_key' => $azure_key,
             ]
         );
     }
@@ -155,6 +189,9 @@ class AIChatPageComponentRAGService
      */
     public function uploadFile(string $filepath, string $entity_id, ?string $filename = null): array
     {
+        if (self::isAzureActive()) {
+            return (new AIChatPageComponentRAGAzure())->uploadFile($filepath, $entity_id, $filename);
+        }
         if (self::isThirdPartyActive()) {
             return (new AIChatPageComponentRAGOpenAI())->uploadFile($filepath, $entity_id, $filename);
         }
@@ -163,6 +200,9 @@ class AIChatPageComponentRAGService
 
     public function deleteFile(string $remote_file_id, string $entity_id, int $timeout = 60): bool
     {
+        if (str_starts_with($remote_file_id, AIChatPageComponentRAGAzure::PREFIX)) {
+            return (new AIChatPageComponentRAGAzure())->deleteFile($remote_file_id, $entity_id, $timeout);
+        }
         if (AIChatPageComponentRAGOpenAI::isRemoteId($remote_file_id)) {
             return (new AIChatPageComponentRAGOpenAI())->deleteFile($remote_file_id, $entity_id, $timeout);
         }
@@ -171,6 +211,9 @@ class AIChatPageComponentRAGService
 
     public function getFileStatus(string $remote_file_id, string $entity_id, int $timeout = 30): ?array
     {
+        if (str_starts_with($remote_file_id, AIChatPageComponentRAGAzure::PREFIX)) {
+            return (new AIChatPageComponentRAGAzure())->getFileStatus($remote_file_id, $entity_id, $timeout);
+        }
         if (AIChatPageComponentRAGOpenAI::isRemoteId($remote_file_id)) {
             return (new AIChatPageComponentRAGOpenAI())->getFileStatus($remote_file_id, $entity_id, $timeout);
         }
@@ -193,6 +236,10 @@ class AIChatPageComponentRAGService
      */
     public function augment(array $messages, array $collection_ids): array
     {
+        if (self::isAzureActive()) {
+            // Azure searches the whole index: the collections of the chat do not apply
+            return (new AIChatPageComponentRAGAzure())->augment($messages, $collection_ids);
+        }
         if (self::isThirdPartyActive()) {
             $own = array_values(array_filter($collection_ids, [AIChatPageComponentRAGOpenAI::class, 'isRemoteId']));
             return $own === []
