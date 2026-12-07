@@ -24,6 +24,12 @@ class AIChatPageComponentCustom extends AIChatPageComponentOpenAI
 {
     protected const PREFIX = 'custom_';
 
+    /** No default URL: the administrator enters the base URL of the service */
+    protected const DEFAULT_API_URL = '';
+
+    /** No OpenAI model list: the model name is entered until models are loaded */
+    protected const BUILTIN_MODELS = false;
+
     public static function getServiceId(): string
     {
         return 'custom';

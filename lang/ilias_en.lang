@@ -401,5 +401,5 @@ tab_inference#:#Inference
 inference_add_menu#:#Add provider
 inference_all_added#:#All inference providers are added.
 inference_none_added#:#No inference provider added yet. Use Add provider to add KI:connect.nrw, OpenAI GPT or a custom provider.
-inference_provider_added#:#Inference provider added. Enter its settings below and save.
+inference_provider_added#:#Enter the settings below, tick Enable Service and save to add the provider.
 inference_provider_unknown#:#Unknown inference provider.

@@ -27,6 +27,12 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
     /** @var string Prefix of the configuration keys; a subclass with its own provider uses another one */
     protected const PREFIX = 'openai_';
 
+    /** @var string Default API URL; a provider without a fixed service sets its own */
+    protected const DEFAULT_API_URL = 'https://api.openai.com';
+
+    /** @var bool Whether the built-in model list of OpenAI is offered until models are loaded from the API */
+    protected const BUILTIN_MODELS = true;
+
     private const ENDPOINT_CHAT = '/v1/chat/completions';
 
     private const ENDPOINT_MODELS = '/v1/models';
@@ -78,14 +84,14 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 
         $inputs[static::PREFIX . 'service_label'] = $ui_factory->input()->field()->text(
             $plugin->txt('config_service_label'),
-            sprintf($plugin->txt('config_service_label_info'), self::getServiceName())
+            sprintf($plugin->txt('config_service_label_info'), static::getServiceName())
         )->withMaxLength(100)->withValue((string) (\platform\AIChatPageComponentConfig::get(static::PREFIX . 'service_label') ?? ''));
 
         $api_url = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_url');
         $inputs[static::PREFIX . 'api_url'] = $ui_factory->input()->field()->text(
             $plugin->txt('config_api_url'),
             $plugin->txt('config_api_url_info')
-        )->withMaxLength(500)->withValue((string) ($api_url ?: 'https://api.openai.com'))->withRequired(true);
+        )->withMaxLength(500)->withValue((string) ($api_url ?: static::DEFAULT_API_URL))->withRequired(true);
 
         $api_token = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_token');
         $inputs[static::PREFIX . 'api_token'] = $ui_factory->input()->field()->password(
@@ -110,6 +116,12 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
             }
 
             $inputs[static::PREFIX . 'selected_model'] = $select_field;
+        } elseif (!static::BUILTIN_MODELS) {
+            // No built-in list for other services: the model name is typed in until models are loaded
+            $inputs[static::PREFIX . 'selected_model'] = $ui_factory->input()->field()->text(
+                $plugin->txt('config_selected_model'),
+                $plugin->txt('config_selected_model_info')
+            )->withMaxLength(200)->withRequired(true)->withValue((string) ($selected_model ?: ''));
         } else {
             // Built-in list until the models have been loaded from the API
             $select_field = $ui_factory->input()->field()->select(
@@ -222,7 +234,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
     {
         return [
             static::PREFIX . 'service_enabled' => '0',
-            static::PREFIX . 'api_url' => 'https://api.openai.com',
+            static::PREFIX . 'api_url' => static::DEFAULT_API_URL,
             static::PREFIX . 'api_token' => '',
             static::PREFIX . 'selected_model' => 'gpt-4o',
             static::PREFIX . 'force_model' => '0',
@@ -259,7 +271,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 
     private function getEndpointUrl(string $endpoint): string
     {
-        $base_url = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_url') ?: 'https://api.openai.com';
+        $base_url = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_url') ?: static::DEFAULT_API_URL;
 
         $base_url = rtrim($base_url, '/');
 

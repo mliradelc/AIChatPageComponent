@@ -401,5 +401,5 @@ tab_inference#:#Inferenz
 inference_add_menu#:#Anbieter hinzufügen
 inference_all_added#:#Alle Inferenz-Anbieter sind hinzugefügt.
 inference_none_added#:#Noch kein Inferenz-Anbieter hinzugefügt. Mit Anbieter hinzufügen KI:connect.nrw, OpenAI GPT oder einen eigenen Anbieter wählen.
-inference_provider_added#:#Inferenz-Anbieter hinzugefügt. Die Einstellungen unten eintragen und speichern.
+inference_provider_added#:#Die Einstellungen unten eintragen, Dienst aktivieren wählen und speichern, um den Anbieter hinzuzufügen.
 inference_provider_unknown#:#Unbekannter Inferenz-Anbieter.

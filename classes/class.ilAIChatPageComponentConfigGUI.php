@@ -138,7 +138,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
         $this->showConfigurationForm('general');
     }
 
-    private function showConfigurationForm(string $active_tab = 'general'): void
+    private function showConfigurationForm(string $active_tab = 'general', string $pending_service = ''): void
     {
         try {
             $this->addConfigTabs($active_tab);
@@ -148,7 +148,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             } elseif ($active_tab === 'rag') {
                 $form_html = $this->buildRagConfigurationForm();
             } elseif ($active_tab === 'inference') {
-                $form_html = $this->buildInferenceConfigurationForm();
+                $form_html = $this->buildInferenceConfigurationForm($pending_service);
             } else {
                 $form_html = $this->buildServiceConfigurationForm($active_tab);
             }
@@ -725,7 +725,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
     /**
      * Inference tab: an "Add provider" menu for providers not yet added, then the settings of each added provider
      */
-    private function buildInferenceConfigurationForm(): string
+    private function buildInferenceConfigurationForm(string $pending_service = ''): string
     {
         $ui_factory = $this->dic->ui()->factory();
         $renderer = $this->dic->ui()->renderer();
@@ -762,6 +762,12 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             $html .= $this->buildServiceConfigurationForm($service_id);
         }
 
+        // A provider just picked from the menu: its settings are shown, and it is enabled when saved with Enable Service
+        if ($pending_service !== '' && !in_array($pending_service, $added, true)
+            && \ai\AIChatPageComponentLLMRegistry::serviceExists($pending_service)) {
+            $html .= $this->buildServiceConfigurationForm($pending_service);
+        }
+
         return $html;
     }
 
@@ -773,15 +779,16 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
         $service_id = (string) ($this->dic->http()->request()->getQueryParams()['provider'] ?? '');
 
         if (\ai\AIChatPageComponentLLMRegistry::serviceExists($service_id)) {
-            \platform\AIChatPageComponentConfig::set($service_id . '_service_enabled', '1');
+            // Not enabled yet: it is enabled when its settings are saved with Enable Service
             $this->dic->ui()->mainTemplate()->setOnScreenMessage(
-                'success',
+                'info',
                 $this->plugin->txt('inference_provider_added')
             );
-        } else {
-            $this->dic->ui()->mainTemplate()->setOnScreenMessage('failure', $this->plugin->txt('inference_provider_unknown'));
+            $this->showConfigurationForm('inference', $service_id);
+            return;
         }
 
+        $this->dic->ui()->mainTemplate()->setOnScreenMessage('failure', $this->plugin->txt('inference_provider_unknown'));
         $this->showConfigurationForm('inference');
     }
 
