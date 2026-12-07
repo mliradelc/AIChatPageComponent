@@ -1336,7 +1336,7 @@ abstract class AIChatPageComponentLLM
      */
     public function supportsRAG(): bool
     {
-        return AIChatPageComponentRAG::isAvailable();
+        return AIChatPageComponentRAGService::isAvailable();
     }
 
     /**
@@ -1388,7 +1388,7 @@ abstract class AIChatPageComponentLLM
             throw new AIChatPageComponentException("RAG service is not enabled or not configured");
         }
 
-        return (new AIChatPageComponentRAG())->uploadFile($filepath, $entity_id, $filename);
+        return (new AIChatPageComponentRAGService())->uploadFile($filepath, $entity_id, $filename);
     }
 
     /**
@@ -1398,7 +1398,7 @@ abstract class AIChatPageComponentLLM
      */
     public function deleteFileFromRAG(string $remote_file_id, string $entity_id): bool
     {
-        $deleted = (new AIChatPageComponentRAG())->deleteFile($remote_file_id, $entity_id);
+        $deleted = (new AIChatPageComponentRAGService())->deleteFile($remote_file_id, $entity_id);
         if (!$deleted) {
             // E.g. still being processed: deleted later, so that it does not remain in the RAG
             AIChatPageComponentRAGStatus::queueDeletion($remote_file_id, $entity_id);
@@ -1428,7 +1428,7 @@ abstract class AIChatPageComponentLLM
 
         // Only text goes to the RAG: images leave ILIAS towards the AI service only
         $source_indexes = [];
-        $retrieval = (new AIChatPageComponentRAG())->augment(
+        $retrieval = (new AIChatPageComponentRAGService())->augment(
             $this->toTextMessages($messages, $source_indexes),
             $collection_ids
         );

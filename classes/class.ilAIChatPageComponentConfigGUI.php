@@ -69,13 +69,23 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             return;
         }
 
+        if ($cmd === 'showInferenceConfig') {
+            $this->showConfigurationForm('inference');
+            return;
+        }
+
+        if ($cmd === 'addInferenceProvider') {
+            $this->addInferenceProvider();
+            return;
+        }
+
         $services = \ai\AIChatPageComponentLLMRegistry::getAvailableServices();
 
         foreach ($services as $service_id => $service_class) {
             $service_id_cap = ucfirst($service_id);
 
             if ($cmd === "show{$service_id_cap}Config") {
-                $this->showConfigurationForm($service_id);
+                $this->showConfigurationForm('inference');
                 return;
             }
 
@@ -128,7 +138,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
         $this->showConfigurationForm('general');
     }
 
-    private function showConfigurationForm(string $active_tab = 'general'): void
+    private function showConfigurationForm(string $active_tab = 'general', string $pending_service = ''): void
     {
         try {
             $this->addConfigTabs($active_tab);
@@ -137,6 +147,8 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
                 $form_html = $this->buildGeneralConfigurationForm();
             } elseif ($active_tab === 'rag') {
                 $form_html = $this->buildRagConfigurationForm();
+            } elseif ($active_tab === 'inference') {
+                $form_html = $this->buildInferenceConfigurationForm($pending_service);
             } else {
                 $form_html = $this->buildServiceConfigurationForm($active_tab);
             }
@@ -588,7 +600,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
     }
 
     /**
-     * Add configuration tabs: General, one per AI service, RAG, Statistics
+     * Add configuration tabs: General, Inference, RAG, Statistics
      */
     private function addConfigTabs(string $active_tab): void
     {
@@ -599,15 +611,11 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             $this->ctrl->getLinkTarget($this, 'showConfigurationForm')
         );
 
-        $services = \ai\AIChatPageComponentLLMRegistry::getAvailableServices();
-        foreach ($services as $service_id => $service_class) {
-            $service_id_cap = ucfirst($service_id);
-            $tabs->addTab(
-                $service_id,
-                $service_class::getDisplayName(),
-                $this->ctrl->getLinkTargetByClass(get_class($this), "show{$service_id_cap}Config")
-            );
-        }
+        $tabs->addTab(
+            'inference',
+            $this->plugin->txt('tab_inference'),
+            $this->ctrl->getLinkTarget($this, 'showInferenceConfig')
+        );
 
         $tabs->addTab(
             'rag',
@@ -629,7 +637,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
         $ui_factory = $this->dic->ui()->factory();
 
         $section = $ui_factory->input()->field()->section(
-            \ai\AIChatPageComponentRAG::getConfigurationFormInputs(),
+            \ai\AIChatPageComponentRAGService::getConfigurationFormInputs(),
             $this->plugin->txt('config_rag_title'),
             $this->plugin->txt('config_rag_info')
         );
@@ -648,7 +656,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
     /**
      * Save the RAG configuration
      *
-     * If URL or client key change, the stored RAG references are reset, because the
+     * If the provider, URL or client key change, the stored RAG references are reset, because the
      * collections belong to the previous RAG or tenant. Files are uploaded again on next use.
      */
     private function saveRagConfiguration(): void
@@ -658,13 +666,11 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             $form_data = $form->getData();
 
             if ($form_data !== null && is_array($form_data) && count($form_data) > 0) {
-                $old_url = \ai\AIChatPageComponentRAG::getApiUrl();
-                $old_key = \ai\AIChatPageComponentRAG::getClientKey();
+                $old_target = \ai\AIChatPageComponentRAGService::getTargetSignature();
 
-                \ai\AIChatPageComponentRAG::saveConfiguration(reset($form_data));
+                \ai\AIChatPageComponentRAGService::saveConfiguration(reset($form_data));
 
-                $target_changed = $old_url !== \ai\AIChatPageComponentRAG::getApiUrl()
-                    || $old_key !== \ai\AIChatPageComponentRAG::getClientKey();
+                $target_changed = $old_target !== \ai\AIChatPageComponentRAGService::getTargetSignature();
 
                 if ($target_changed) {
                     $reset_count = $this->resetRagReferences();
@@ -714,6 +720,76 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
         }
 
         return (int) $affected;
+    }
+
+    /**
+     * Inference tab: an "Add provider" menu for providers not yet added, then the settings of each added provider
+     */
+    private function buildInferenceConfigurationForm(string $pending_service = ''): string
+    {
+        $ui_factory = $this->dic->ui()->factory();
+        $renderer = $this->dic->ui()->renderer();
+
+        $added = [];
+        $items = [];
+        foreach (\ai\AIChatPageComponentLLMRegistry::getAvailableServices() as $service_id => $service_class) {
+            if ((\platform\AIChatPageComponentConfig::get($service_id . '_service_enabled') ?? '0') === '1') {
+                $added[] = $service_id;
+                continue;
+            }
+            $this->ctrl->setParameter($this, 'provider', $service_id);
+            $items[] = $ui_factory->link()->standard(
+                $service_class::getDisplayName(),
+                $this->ctrl->getLinkTarget($this, 'addInferenceProvider')
+            );
+        }
+        $this->ctrl->clearParameters($this);
+
+        $html = '';
+        if ($items !== []) {
+            $html .= $renderer->render(
+                $ui_factory->dropdown()->standard($items)->withLabel($this->plugin->txt('inference_add_menu'))
+            );
+        } else {
+            $html .= $renderer->render($ui_factory->messageBox()->info($this->plugin->txt('inference_all_added')));
+        }
+
+        if ($added === []) {
+            $html .= $renderer->render($ui_factory->messageBox()->info($this->plugin->txt('inference_none_added')));
+        }
+
+        foreach ($added as $service_id) {
+            $html .= $this->buildServiceConfigurationForm($service_id);
+        }
+
+        // A provider just picked from the menu: its settings are shown, and it is enabled when saved with Enable Service
+        if ($pending_service !== '' && !in_array($pending_service, $added, true)
+            && \ai\AIChatPageComponentLLMRegistry::serviceExists($pending_service)) {
+            $html .= $this->buildServiceConfigurationForm($pending_service);
+        }
+
+        return $html;
+    }
+
+    /**
+     * Adds an inference provider: its settings are enabled, the provider is then configured in the tab
+     */
+    private function addInferenceProvider(): void
+    {
+        $service_id = (string) ($this->dic->http()->request()->getQueryParams()['provider'] ?? '');
+
+        if (\ai\AIChatPageComponentLLMRegistry::serviceExists($service_id)) {
+            // Not enabled yet: it is enabled when its settings are saved with Enable Service
+            $this->dic->ui()->mainTemplate()->setOnScreenMessage(
+                'info',
+                $this->plugin->txt('inference_provider_added')
+            );
+            $this->showConfigurationForm('inference', $service_id);
+            return;
+        }
+
+        $this->dic->ui()->mainTemplate()->setOnScreenMessage('failure', $this->plugin->txt('inference_provider_unknown'));
+        $this->showConfigurationForm('inference');
     }
 
     private function buildServiceConfigurationForm(string $service_id): string
@@ -772,15 +848,16 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
      */
     private function buildRefreshModelsButton(string $service_id): string
     {
-        if (!in_array($service_id, ['ramses', 'openai'])) {
+        if (!in_array($service_id, ['ramses', 'openai', 'custom'])) {
             return '';
         }
 
         $ui_factory = $this->dic->ui()->factory();
         $renderer = $this->dic->ui()->renderer();
 
-        $cache_time_key = ($service_id === 'ramses') ? 'models_cache_time' : 'openai_models_cache_time';
-        $cached_models_key = ($service_id === 'ramses') ? 'cached_models' : 'openai_cached_models';
+        // Model cache keys: RAMSES uses the plain names, the OpenAI-style providers their prefix
+        $cache_time_key = ($service_id === 'ramses') ? 'models_cache_time' : $service_id . '_models_cache_time';
+        $cached_models_key = ($service_id === 'ramses') ? 'cached_models' : $service_id . '_cached_models';
 
         $models_cache_time = \platform\AIChatPageComponentConfig::get($cache_time_key);
         $cached_models = \platform\AIChatPageComponentConfig::get($cached_models_key);
@@ -865,7 +942,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             );
         }
 
-        $this->showConfigurationForm($service_id);
+        $this->showConfigurationForm('inference');
     }
 
     private function refreshServiceModels(string $service_id): void
@@ -878,7 +955,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
                     'failure',
                     "Unknown service: {$service_id}"
                 );
-                $this->showConfigurationForm($service_id);
+                $this->showConfigurationForm('inference');
                 return;
             }
 
@@ -902,7 +979,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             );
         }
 
-        $this->showConfigurationForm($service_id);
+        $this->showConfigurationForm('inference');
     }
 
     private function showStatistics(): void

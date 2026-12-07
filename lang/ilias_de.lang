@@ -385,3 +385,21 @@ materials_course#:#Hinterlegtes Material
 materials_own#:#Meine Dateien
 materials_own_note#:#Nur in Ihrem Gespräch genutzt; „Chat-Verlauf löschen“ entfernt sie.
 materials_processing#:#Wird verarbeitet …
+config_rag_provider#:#RAG-Anbieter
+config_rag_provider_info#:#OSKI-RAG nutzt die RAG-URL und den Client-Key. Ein Drittanbieter nutzt die Felder des Abschnitts Drittanbieter. Dateien, die beim anderen Anbieter gespeichert sind, werden nach einem Wechsel nicht durchsucht.
+config_rag_provider_oski#:#OSKI-RAG
+config_rag_provider_third_party#:#Drittanbieter (OpenAI-kompatible Files und Vector Stores)
+config_rag_generic_name#:#Name des Anbieters
+config_rag_generic_name_info#:#Anzeigename in der Administration, z. B. Azure oder Firmen-RAG.
+config_rag_generic_base_url#:#Basis-URL des Drittanbieters
+config_rag_generic_base_url_info#:#Basis-URL des Dienstes, z. B. https://api.example.com. Die Pfade /v1/files, /v1/vector_stores und /v1/vector_stores/{id}/search werden angehängt.
+config_rag_generic_api_key#:#API-Key des Drittanbieters
+config_rag_generic_api_key_info#:#Bearer-Key des Dienstes. Er wird nur an die oben genannte Basis-URL gesendet.
+config_rag_generic_vector_store_id#:#Vector-Store-ID (optional)
+config_rag_generic_vector_store_id_info#:#Store mit den Dateien aller Chats. Ist das Feld leer, wird beim ersten Upload ein Store angelegt.
+tab_inference#:#Inferenz
+inference_add_menu#:#Anbieter hinzufügen
+inference_all_added#:#Alle Inferenz-Anbieter sind hinzugefügt.
+inference_none_added#:#Noch kein Inferenz-Anbieter hinzugefügt. Mit Anbieter hinzufügen KI:connect.nrw, OpenAI GPT oder einen eigenen Anbieter wählen.
+inference_provider_added#:#Die Einstellungen unten eintragen, Dienst aktivieren wählen und speichern, um den Anbieter hinzuzufügen.
+inference_provider_unknown#:#Unbekannter Inferenz-Anbieter.

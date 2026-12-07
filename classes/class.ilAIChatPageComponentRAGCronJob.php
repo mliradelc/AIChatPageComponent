@@ -90,7 +90,7 @@ class ilAIChatPageComponentRAGCronJob extends ilCronJob
         $logger = $DIC->logger()->pcaic();
         $result = new ilCronJobResult();
 
-        if (!AIChatPageComponentRAG::isAvailable()) {
+        if (!AIChatPageComponentRAGService::isAvailable()) {
             $result->setStatus(ilCronJobResult::STATUS_NO_ACTION);
             return $result;
         }

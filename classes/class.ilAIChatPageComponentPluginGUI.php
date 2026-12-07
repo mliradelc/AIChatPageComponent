@@ -869,7 +869,8 @@ class ilAIChatPageComponentPluginGUI extends ilPageComponentPluginGUI
             $current_ai_service = array_key_first($service_options) ?: $default_ai_service;
         }
 
-        if ($force_default_svc !== '1') {
+        // Without an enabled service there is nothing to select: a select with no options rejects its value
+        if ($force_default_svc !== '1' && $service_options !== []) {
             $ai_service_field = $ui_factory->input()->field()->select(
                 $this->plugin->txt('ai_service_label'),
                 $service_options,

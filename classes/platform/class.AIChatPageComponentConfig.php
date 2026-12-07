@@ -83,7 +83,14 @@ class AIChatPageComponentConfig
             'rag_application_id' => 'ILIAS',
             'rag_instance_id' => 'ilias9',
             'rag_allowed_file_types' => 'pdf,txt',
-            'rag_top_k' => 10
+            'rag_top_k' => 10,
+
+            // RAG provider: 'oski' (OSKI-RAG) or 'third_party' (OpenAI-compatible Files and Vector Stores)
+            'rag_provider' => 'oski',
+            'rag_generic_name' => '',
+            'rag_generic_base_url' => '',
+            'rag_generic_api_key' => '',
+            'rag_generic_vector_store_id' => ''
         ];
 
         try {
