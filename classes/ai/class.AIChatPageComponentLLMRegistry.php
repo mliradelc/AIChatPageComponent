@@ -35,6 +35,7 @@ class AIChatPageComponentLLMRegistry
         return [
             'ramses' => AIChatPageComponentRAMSES::class,
             'openai' => AIChatPageComponentOpenAI::class,
+            'custom' => AIChatPageComponentCustom::class,
         ];
     }
 

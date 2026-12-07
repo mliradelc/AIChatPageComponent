@@ -397,3 +397,9 @@ config_rag_generic_api_key#:#API-Key des Drittanbieters
 config_rag_generic_api_key_info#:#Bearer-Key des Dienstes. Er wird nur an die oben genannte Basis-URL gesendet.
 config_rag_generic_vector_store_id#:#Vector-Store-ID (optional)
 config_rag_generic_vector_store_id_info#:#Store mit den Dateien aller Chats. Ist das Feld leer, wird beim ersten Upload ein Store angelegt.
+tab_inference#:#Inferenz
+inference_add_menu#:#Anbieter hinzufügen
+inference_all_added#:#Alle Inferenz-Anbieter sind hinzugefügt.
+inference_none_added#:#Noch kein Inferenz-Anbieter hinzugefügt. Mit Anbieter hinzufügen KI:connect.nrw, OpenAI GPT oder einen eigenen Anbieter wählen.
+inference_provider_added#:#Inferenz-Anbieter hinzugefügt. Die Einstellungen unten eintragen und speichern.
+inference_provider_unknown#:#Unbekannter Inferenz-Anbieter.

@@ -397,3 +397,9 @@ config_rag_generic_api_key#:#Third-party API key
 config_rag_generic_api_key_info#:#Bearer key of the service. It is sent only to the base URL above.
 config_rag_generic_vector_store_id#:#Vector store ID (optional)
 config_rag_generic_vector_store_id_info#:#Store that holds the files of all chats. If empty, a store is created on the first upload.
+tab_inference#:#Inference
+inference_add_menu#:#Add provider
+inference_all_added#:#All inference providers are added.
+inference_none_added#:#No inference provider added yet. Use Add provider to add KI:connect.nrw, OpenAI GPT or a custom provider.
+inference_provider_added#:#Inference provider added. Enter its settings below and save.
+inference_provider_unknown#:#Unknown inference provider.

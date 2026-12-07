@@ -60,3 +60,4 @@ require_once $plugin_dir . '/src/Service/StreamKeepAlive.php';
 require_once $plugin_dir . '/classes/ai/class.AIChatPageComponentRAG.php';
 require_once $plugin_dir . '/classes/ai/class.AIChatPageComponentRAGOpenAI.php';
 require_once $plugin_dir . '/classes/ai/class.AIChatPageComponentRAGService.php';
+require_once $plugin_dir . '/classes/ai/class.AIChatPageComponentCustom.php';

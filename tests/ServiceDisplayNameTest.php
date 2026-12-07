@@ -82,7 +82,7 @@ class ServiceDisplayNameTest extends TestCase
         ]);
 
         $this->assertSame(
-            ['ramses' => 'RAMSES (kiez)', 'openai' => 'OpenAI GPT'],
+            ['ramses' => 'RAMSES (kiez)', 'openai' => 'OpenAI GPT', 'custom' => 'Custom OpenAI-compatible provider'],
             AIChatPageComponentLLMRegistry::getServiceOptions()
         );
         $this->assertSame(['ramses' => 'RAMSES (kiez)'], AIChatPageComponentLLMRegistry::getServiceOptions(true));

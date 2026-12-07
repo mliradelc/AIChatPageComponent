@@ -24,6 +24,9 @@ use platform\AIChatPageComponentException;
  */
 class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 {
+    /** @var string Prefix of the configuration keys; a subclass with its own provider uses another one */
+    protected const PREFIX = 'openai_';
+
     private const ENDPOINT_CHAT = '/v1/chat/completions';
 
     private const ENDPOINT_MODELS = '/v1/models';
@@ -67,31 +70,31 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 
         $inputs = [];
 
-        $openai_enabled = \platform\AIChatPageComponentConfig::get('openai_service_enabled') ?? '0';
-        $inputs['openai_service_enabled'] = $ui_factory->input()->field()->checkbox(
+        $openai_enabled = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'service_enabled') ?? '0';
+        $inputs[static::PREFIX . 'service_enabled'] = $ui_factory->input()->field()->checkbox(
             $plugin->txt('config_service_enabled'),
             $plugin->txt('config_service_enabled_info')
         )->withValue($openai_enabled === '1');
 
-        $inputs['openai_service_label'] = $ui_factory->input()->field()->text(
+        $inputs[static::PREFIX . 'service_label'] = $ui_factory->input()->field()->text(
             $plugin->txt('config_service_label'),
             sprintf($plugin->txt('config_service_label_info'), self::getServiceName())
-        )->withMaxLength(100)->withValue((string) (\platform\AIChatPageComponentConfig::get('openai_service_label') ?? ''));
+        )->withMaxLength(100)->withValue((string) (\platform\AIChatPageComponentConfig::get(static::PREFIX . 'service_label') ?? ''));
 
-        $api_url = \platform\AIChatPageComponentConfig::get('openai_api_url');
-        $inputs['openai_api_url'] = $ui_factory->input()->field()->text(
+        $api_url = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_url');
+        $inputs[static::PREFIX . 'api_url'] = $ui_factory->input()->field()->text(
             $plugin->txt('config_api_url'),
             $plugin->txt('config_api_url_info')
         )->withMaxLength(500)->withValue((string) ($api_url ?: 'https://api.openai.com'))->withRequired(true);
 
-        $api_token = \platform\AIChatPageComponentConfig::get('openai_api_token');
-        $inputs['openai_api_token'] = $ui_factory->input()->field()->password(
+        $api_token = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_token');
+        $inputs[static::PREFIX . 'api_token'] = $ui_factory->input()->field()->password(
             $plugin->txt('config_api_token'),
             $plugin->txt('config_api_token_info')
         )->withValue((string) ($api_token ?: ''))->withRequired(true);
 
-        $selected_model = \platform\AIChatPageComponentConfig::get('openai_selected_model');
-        $cached_models = \platform\AIChatPageComponentConfig::get('openai_cached_models');
+        $selected_model = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'selected_model');
+        $cached_models = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'cached_models');
 
         if (is_array($cached_models) && !empty($cached_models)) {
             $model_options = $cached_models;
@@ -106,7 +109,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
                 $select_field = $select_field->withValue($selected_model);
             }
 
-            $inputs['openai_selected_model'] = $select_field;
+            $inputs[static::PREFIX . 'selected_model'] = $select_field;
         } else {
             // Built-in list until the models have been loaded from the API
             $select_field = $ui_factory->input()->field()->select(
@@ -118,22 +121,22 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
             $value_to_use = ($selected_model && isset(self::MODEL_TYPES[$selected_model])) ? $selected_model : 'gpt-4o';
             $select_field = $select_field->withValue($value_to_use);
 
-            $inputs['openai_selected_model'] = $select_field;
+            $inputs[static::PREFIX . 'selected_model'] = $select_field;
         }
 
-        $force_model = \platform\AIChatPageComponentConfig::get('openai_force_model') === '1';
-        $inputs['openai_force_model'] = $ui_factory->input()->field()->checkbox(
+        $force_model = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'force_model') === '1';
+        $inputs[static::PREFIX . 'force_model'] = $ui_factory->input()->field()->checkbox(
             $plugin->txt('config_force_model'),
             $plugin->txt('config_force_model_info')
         )->withValue($force_model);
 
         // Only available once the models have been loaded from the API
         if (is_array($cached_models) && !empty($cached_models)) {
-            $inputs['openai_available_models'] = self::buildAvailableModelsInput($cached_models);
+            $inputs[static::PREFIX . 'available_models'] = self::buildAvailableModelsInput($cached_models);
         }
 
         // Text field, so that comma and dot are accepted as decimal separator
-        $temperature = \platform\AIChatPageComponentConfig::get('openai_temperature');
+        $temperature = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'temperature');
         $temp_value = '0.7';
         if ($temperature !== null && $temperature !== '') {
             $temp_value = (string) $temperature;
@@ -160,30 +163,30 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
             }
         );
 
-        $inputs['openai_temperature'] = $ui_factory->input()->field()->text(
+        $inputs[static::PREFIX . 'temperature'] = $ui_factory->input()->field()->text(
             $plugin->txt('config_default_temperature'),
             $plugin->txt('config_temperature_info')
         )->withMaxLength(10)->withValue($temp_value)
          ->withAdditionalTransformation($temp_constraint)
          ->withAdditionalTransformation($temp_trafo);
 
-        $force_temperature = \platform\AIChatPageComponentConfig::get('openai_force_temperature') === '1';
-        $inputs['openai_force_temperature'] = $ui_factory->input()->field()->checkbox(
+        $force_temperature = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'force_temperature') === '1';
+        $inputs[static::PREFIX . 'force_temperature'] = $ui_factory->input()->field()->checkbox(
             $plugin->txt('config_force_temperature'),
             $plugin->txt('config_force_temperature_info')
         )->withValue($force_temperature);
 
-        $streaming_enabled = \platform\AIChatPageComponentConfig::get('openai_streaming_enabled') ?? '1';
-        $inputs['openai_streaming_enabled'] = $ui_factory->input()->field()->checkbox(
+        $streaming_enabled = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'streaming_enabled') ?? '1';
+        $inputs[static::PREFIX . 'streaming_enabled'] = $ui_factory->input()->field()->checkbox(
             $plugin->txt('config_streaming'),
             $plugin->txt('config_streaming_info')
         )->withValue($streaming_enabled === '1');
 
-        $inputs['openai_file_handling_enabled'] = self::buildFileHandlingInput('openai');
+        $inputs[static::PREFIX . 'file_handling_enabled'] = static::buildFileHandlingInput(static::getServiceId());
 
         // Off by default: retrieved document passages are sent to OpenAI
-        $rag_enabled = \platform\AIChatPageComponentConfig::get('openai_enable_rag') ?? '0';
-        $inputs['openai_enable_rag'] = $ui_factory->input()->field()->checkbox(
+        $rag_enabled = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'enable_rag') ?? '0';
+        $inputs[static::PREFIX . 'enable_rag'] = $ui_factory->input()->field()->checkbox(
             $plugin->txt('config_enable_rag'),
             $plugin->txt('config_enable_rag_external_info')
         )->withValue($rag_enabled === '1');
@@ -193,7 +196,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 
     public function saveConfiguration(array $form_data): void
     {
-        $form_data = self::flattenFileHandlingInput($form_data, 'openai');
+        $form_data = self::flattenFileHandlingInput($form_data, static::getServiceId());
         foreach ($form_data as $key => $value) {
             if ($value instanceof \ILIAS\Data\Password) {
                 $value = $value->toString();
@@ -203,12 +206,12 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
                 $value = $value ? '1' : '0';
             }
 
-            if ($key === 'openai_temperature' && is_numeric($value)) {
+            if ($key === static::PREFIX . 'temperature' && is_numeric($value)) {
                 $value = (float) $value;
             }
 
-            if ($key === 'openai_available_models') {
-                $value = self::normalizeAvailableModels($value, $form_data['openai_selected_model'] ?? null);
+            if ($key === static::PREFIX . 'available_models') {
+                $value = self::normalizeAvailableModels($value, $form_data[static::PREFIX . 'selected_model'] ?? null);
             }
 
             \platform\AIChatPageComponentConfig::set($key, $value);
@@ -218,16 +221,16 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
     public static function getDefaultConfiguration(): array
     {
         return [
-            'openai_service_enabled' => '0',
-            'openai_api_url' => 'https://api.openai.com',
-            'openai_api_token' => '',
-            'openai_selected_model' => 'gpt-4o',
-            'openai_force_model' => '0',
-            'openai_temperature' => 0.7,
-            'openai_force_temperature' => '0',
-            'openai_file_handling_enabled' => '1',
-            'openai_streaming_enabled' => '1',
-            'openai_enable_rag' => '0',
+            static::PREFIX . 'service_enabled' => '0',
+            static::PREFIX . 'api_url' => 'https://api.openai.com',
+            static::PREFIX . 'api_token' => '',
+            static::PREFIX . 'selected_model' => 'gpt-4o',
+            static::PREFIX . 'force_model' => '0',
+            static::PREFIX . 'temperature' => 0.7,
+            static::PREFIX . 'force_temperature' => '0',
+            static::PREFIX . 'file_handling_enabled' => '1',
+            static::PREFIX . 'streaming_enabled' => '1',
+            static::PREFIX . 'enable_rag' => '0',
         ];
     }
 
@@ -248,7 +251,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
         parent::__construct();
 
         if ($model === null) {
-            $model = \platform\AIChatPageComponentConfig::get('openai_selected_model') ?: 'gpt-3.5-turbo';
+            $model = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'selected_model') ?: 'gpt-3.5-turbo';
         }
 
         $this->model = $model;
@@ -256,7 +259,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 
     private function getEndpointUrl(string $endpoint): string
     {
-        $base_url = \platform\AIChatPageComponentConfig::get('openai_api_url') ?: 'https://api.openai.com';
+        $base_url = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_url') ?: 'https://api.openai.com';
 
         $base_url = rtrim($base_url, '/');
 
@@ -320,7 +323,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 
         // Per-chat override (unless forced by admin), otherwise the configured default
         $temperature = $this->temperature_override
-            ?? (\platform\AIChatPageComponentConfig::get('openai_temperature') ?: 0.7);
+            ?? (\platform\AIChatPageComponentConfig::get(static::PREFIX . 'temperature') ?: 0.7);
 
         return [
             'temperature' => (float) $temperature
@@ -560,15 +563,15 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
     public static function fromConfig(): self
     {
         try {
-            $model = \platform\AIChatPageComponentConfig::get('openai_selected_model') ?: 'gpt-3.5-turbo';
-            $api_key = \platform\AIChatPageComponentConfig::get('openai_api_token') ?: '';
-            $streaming = (\platform\AIChatPageComponentConfig::get('openai_streaming_enabled') ?? '1') === '1';
+            $model = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'selected_model') ?: 'gpt-3.5-turbo';
+            $api_key = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_token') ?: '';
+            $streaming = (\platform\AIChatPageComponentConfig::get(static::PREFIX . 'streaming_enabled') ?? '1') === '1';
 
             if (empty($api_key)) {
                 throw new AIChatPageComponentException("OpenAI API token not configured");
             }
 
-            $openai = new self($model);
+            $openai = new static($model);
             $openai->setApiKey($api_key);
             $openai->setStreaming($streaming);
 
@@ -590,7 +593,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
         try {
             $models_api_url = $this->getEndpointUrl(self::ENDPOINT_MODELS);
 
-            $api_token = \platform\AIChatPageComponentConfig::get('openai_api_token');
+            $api_token = \platform\AIChatPageComponentConfig::get(static::PREFIX . 'api_token');
 
             if (is_object($api_token) && method_exists($api_token, 'toString')) {
                 $api_token = $api_token->toString();
@@ -651,7 +654,7 @@ class AIChatPageComponentOpenAI extends AIChatPageComponentLLM
 
                     if (!empty($models)) {
                         self::storeRefreshedModels($models);
-                        \platform\AIChatPageComponentConfig::set('openai_models_cache_time', time());
+                        \platform\AIChatPageComponentConfig::set(static::PREFIX . 'models_cache_time', time());
 
                         return [
                             'success' => true,
