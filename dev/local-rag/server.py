@@ -3,7 +3,7 @@
 Small local RAG that speaks the OpenAI Files and Vector Stores endpoints the plugin's
 third-party connector uses. Embeddings come from Ollama (/api/embed); the chat model is
 not part of this server: point the plugin's Custom provider at Ollama's OpenAI-compatible
-endpoint (http://<host>:11434/v1) for answers.
+endpoint (http://<host>:11434/v1) for answers. Embeddings: see EMBED_BASE_URL below.
 
 Storage is in memory: restarting the server loses the uploaded files.
 """
@@ -19,8 +19,11 @@ import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+# Embeddings come from any OpenAI-compatible /v1/embeddings endpoint: local Ollama by default,
+# or e.g. the KI:connect embedding model. The key is read from the environment only.
+EMBED_BASE_URL = os.environ.get("EMBED_BASE_URL", "http://127.0.0.1:11434/v1").rstrip("/")
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "nomic-embed-text")
+EMBED_API_KEY = os.environ.get("EMBED_API_KEY", "ollama")
 CHUNK_CHARS = int(os.environ.get("CHUNK_CHARS", "900"))
 CHUNK_OVERLAP = int(os.environ.get("CHUNK_OVERLAP", "150"))
 
@@ -57,13 +60,16 @@ def chunk_text(text):
 
 
 def embed(texts):
-    """Embeddings of texts from Ollama; raises on error."""
+    """Embeddings of texts from the OpenAI-compatible /v1/embeddings endpoint; raises on error."""
     payload = json.dumps({"model": EMBED_MODEL, "input": texts}).encode()
-    req = urllib.request.Request(f"{OLLAMA_URL}/api/embed", data=payload,
-                                 headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(f"{EMBED_BASE_URL}/embeddings", data=payload, headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {EMBED_API_KEY}",
+    })
     with urllib.request.urlopen(req, timeout=300) as resp:
         data = json.loads(resp.read())
-    vectors = data.get("embeddings") or []
+    items = sorted(data.get("data") or [], key=lambda item: item.get("index", 0))
+    vectors = [item["embedding"] for item in items]
     if len(vectors) != len(texts):
         raise RuntimeError("embedding count does not match the input")
     return vectors
@@ -267,5 +273,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8099
-    print(f"local RAG on :{port}, embeddings from {OLLAMA_URL} ({EMBED_MODEL})", flush=True)
+    print(f"local RAG on :{port}, embeddings from {EMBED_BASE_URL} ({EMBED_MODEL})", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

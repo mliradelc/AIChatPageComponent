@@ -8,7 +8,8 @@ next to a GPU. Storage is in memory.
 ## Setup on the GPU machine
 
 1. Install Ollama and pull an embedding model, for example `ollama pull nomic-embed-text`.
-2. Run the server: `OLLAMA_URL=http://127.0.0.1:11434 EMBED_MODEL=nomic-embed-text python3 dev/local-rag/server.py 8098`
+2. Run the server: `EMBED_BASE_URL=http://127.0.0.1:11434/v1 EMBED_MODEL=nomic-embed-text python3 dev/local-rag/server.py 8098`.
+   Other embedding endpoints work the same way: set `EMBED_BASE_URL` (OpenAI-compatible base URL, `/embeddings` is appended), `EMBED_MODEL`, and `EMBED_API_KEY` from the environment, never in a file in the repo.
 3. Plugin RAG tab: provider "Third-party service", base URL `http://<host>:8098`, any non-empty key, vector store ID empty.
 
 Inference stays on KI:connect.nrw. The RAG only supplies the passages.
