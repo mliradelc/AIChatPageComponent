@@ -629,7 +629,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
         $ui_factory = $this->dic->ui()->factory();
 
         $section = $ui_factory->input()->field()->section(
-            \ai\AIChatPageComponentRAG::getConfigurationFormInputs(),
+            \ai\AIChatPageComponentRAGService::getConfigurationFormInputs(),
             $this->plugin->txt('config_rag_title'),
             $this->plugin->txt('config_rag_info')
         );
@@ -648,7 +648,7 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
     /**
      * Save the RAG configuration
      *
-     * If URL or client key change, the stored RAG references are reset, because the
+     * If the provider, URL or client key change, the stored RAG references are reset, because the
      * collections belong to the previous RAG or tenant. Files are uploaded again on next use.
      */
     private function saveRagConfiguration(): void
@@ -658,13 +658,11 @@ class ilAIChatPageComponentConfigGUI extends ilPluginConfigGUI
             $form_data = $form->getData();
 
             if ($form_data !== null && is_array($form_data) && count($form_data) > 0) {
-                $old_url = \ai\AIChatPageComponentRAG::getApiUrl();
-                $old_key = \ai\AIChatPageComponentRAG::getClientKey();
+                $old_target = \ai\AIChatPageComponentRAGService::getTargetSignature();
 
-                \ai\AIChatPageComponentRAG::saveConfiguration(reset($form_data));
+                \ai\AIChatPageComponentRAGService::saveConfiguration(reset($form_data));
 
-                $target_changed = $old_url !== \ai\AIChatPageComponentRAG::getApiUrl()
-                    || $old_key !== \ai\AIChatPageComponentRAG::getClientKey();
+                $target_changed = $old_target !== \ai\AIChatPageComponentRAGService::getTargetSignature();
 
                 if ($target_changed) {
                     $reset_count = $this->resetRagReferences();

@@ -476,7 +476,7 @@ class AIChatPageComponentRAGStatus
             return false;
         }
 
-        $rag = new AIChatPageComponentRAG();
+        $rag = new AIChatPageComponentRAGService();
         $result = $db->query(
             "SELECT a.id, a.rag_remote_file_id, a.rag_collection_id, a.background_file, a.resource_ref, a.chat_id, a.user_id, m.session_id"
             . " FROM pcaic_attachments a LEFT JOIN pcaic_messages m ON m.message_id = a.message_id"
@@ -780,7 +780,7 @@ class AIChatPageComponentRAGStatus
             $rows[] = $row;
         }
 
-        $rag = new AIChatPageComponentRAG();
+        $rag = new AIChatPageComponentRAGService();
         foreach ($rows as $row) {
             if ($deadline !== null && time() >= $deadline) {
                 // The rest is due again with the next run

@@ -385,3 +385,15 @@ materials_course#:#Provided material
 materials_own#:#My files
 materials_own_note#:#Used in your conversation only; "Clear chat history" removes them.
 materials_processing#:#Being processed …
+config_rag_provider#:#RAG provider
+config_rag_provider_info#:#OSKI-RAG uses the RAG URL and client key. A third-party service uses the fields of the third-party section. Files stored with the other provider are not searched after a switch.
+config_rag_provider_oski#:#OSKI-RAG
+config_rag_provider_third_party#:#Third-party service (OpenAI-compatible Files and Vector Stores)
+config_rag_generic_name#:#Provider name
+config_rag_generic_name_info#:#Name shown in the administration, e.g. Azure or Company RAG.
+config_rag_generic_base_url#:#Third-party base URL
+config_rag_generic_base_url_info#:#Base URL of the service, e.g. https://api.example.com. The paths /v1/files, /v1/vector_stores and /v1/vector_stores/{id}/search are appended.
+config_rag_generic_api_key#:#Third-party API key
+config_rag_generic_api_key_info#:#Bearer key of the service. It is sent only to the base URL above.
+config_rag_generic_vector_store_id#:#Vector store ID (optional)
+config_rag_generic_vector_store_id_info#:#Store that holds the files of all chats. If empty, a store is created on the first upload.
